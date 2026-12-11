@@ -1,5 +1,7 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { formatDistanceToNowStrict } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -33,4 +35,32 @@ export function formatDate(date: Date | string) {
 
 export function formatNumber(value: number) {
   return value.toLocaleString(LOCALE);
+}
+
+export function formatPrice(precio: number | null, moneda: string | null) {
+  if (precio == null) return "Consultar";
+  const symbol = moneda === "USD" ? "US$" : "$";
+  return `${symbol} ${formatNumber(precio)}`;
+}
+
+export function formatLocation(
+  ciudad: string | null,
+  departamento: string | null
+) {
+  return [ciudad, departamento].filter(Boolean).join(", ") || "Uruguay";
+}
+
+export function formatRelative(date: Date | string) {
+  return formatDistanceToNowStrict(new Date(date), {
+    addSuffix: true,
+    locale: es,
+  });
+}
+
+/**
+ * Serializes schema.org data for a <script type="application/ld+json">.
+ * Escaping "<" stops ad text like "</script><script>…" from breaking out.
+ */
+export function jsonLd(data: unknown) {
+  return { __html: JSON.stringify(data).replace(/</g, "\\u003c") };
 }

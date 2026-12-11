@@ -50,6 +50,7 @@ const config: Config = {
           DEFAULT: 'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))',
         },
+        whatsapp: 'hsl(var(--whatsapp))',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
@@ -62,7 +63,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        syne: ['var(--font-syne)'],
+        sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'var(--font-body)', 'sans-serif'],
       },
       keyframes: {
         'accordion-down': {

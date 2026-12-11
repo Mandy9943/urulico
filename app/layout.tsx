@@ -1,14 +1,21 @@
-import { Inter, Syne } from "next/font/google";
+import SiteFooter from "@/components/site/SiteFooter";
+import SiteHeader from "@/components/site/SiteHeader";
+import type { Viewport } from "next";
+import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import Script from "next/script";
 import { SITE_URL } from "@/lib/site";
+import { jsonLd } from "@/lib/utils";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
-const syne = Syne({
+const body = Figtree({ subsets: ["latin"], variable: "--font-body" });
+const display = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["700", "800"],
-  variable: "--font-syne",
+  variable: "--font-display",
 });
+
+export const viewport: Viewport = {
+  themeColor: "#0D0A0C",
+};
 
 // Metadatos para SEO
 export const metadata = {
@@ -95,7 +102,7 @@ export const metadata = {
   appleWebApp: {
     capable: true,
     title: "Urulico",
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     startupImage: ["/logo-512.png"],
   },
 };
@@ -110,22 +117,22 @@ export default function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+          dangerouslySetInnerHTML={jsonLd({
               "@context": "https://schema.org",
               "@type": "Organization",
               name: "Urulico",
               url: SITE_URL,
               logo: `${SITE_URL}/logo-512.png`,
               sameAs: ["https://twitter.com/urulico"],
-            }),
-          }}
+            })}
         />
       </head>
       <body
-        className={`${inter.className} ${syne.variable} min-h-screen bg-black antialiased`}
+        className={`${body.variable} ${display.variable} flex min-h-screen flex-col has-[[data-mobile-contact-bar]]:pb-[4.5rem] lg:has-[[data-mobile-contact-bar]]:pb-0`}
       >
-        {children}
+        <SiteHeader />
+        <div className="flex-1">{children}</div>
+        <SiteFooter />
         <Script
           src="https://analytics.ahrefs.com/analytics.js"
           data-key="BoJdAT2tVXWTBQhUBARptQ"

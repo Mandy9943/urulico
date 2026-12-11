@@ -1,12 +1,22 @@
+import Breadcrumbs from "@/components/Breadcrumbs";
+import CategoryIcon from "@/components/CategoryIcon";
+import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import ServiceGallery from "@/components/service-gallery";
-import ServiceHeader from "@/components/service-header";
-import { Button } from "@/components/ui/button";
+import ServiceGrid from "@/components/ServiceGrid";
+import ShareButton from "@/components/ShareButton";
+import { getContactOptions } from "@/lib/contact";
 import prisma from "@/lib/prisma";
+import { serviceCardSelect, toServiceCard } from "@/lib/services";
 import { SITE_URL } from "@/lib/site";
-import { formatNumber, whatsappUrl } from "@/lib/utils";
-import { NO_IMAGE } from "@/utils/const";
-import { Info, Mail, MapPin, Phone, Tag, User } from "lucide-react";
-import Image from "next/image";
+import {
+  cn,
+  formatDate,
+  formatLocation,
+  formatPrice,
+  formatRelative,
+  jsonLd,
+} from "@/lib/utils";
+import { Clock, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -19,308 +29,298 @@ export function generateStaticParams() {
   return [];
 }
 
-// Función para obtener un servicio específico y servicios relacionados
+type Params = { params: Promise<{ id: string }> };
+
 const getServicio = cache(async (id: string) => {
   const servicio = await prisma.service.findUnique({
     where: { id },
-    include: {
-      category: true,
-    },
+    include: { category: true },
   });
-
   if (!servicio) notFound();
-
-  // Obtener servicios relacionados de la misma categoría
-  const serviciosRelacionados = await prisma.service.findMany({
-    where: {
-      categoryId: servicio.categoryId,
-      NOT: {
-        id: servicio.id,
-      },
-    },
-    take: 4,
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      titulo: true,
-      descripcion: true,
-      precio: true,
-      moneda: true,
-      imagenes: true,
-    },
-  });
-
-  return {
-    servicio,
-    serviciosRelacionados: serviciosRelacionados.map((s) => ({
-      ...s,
-      tieneImagenes: s.imagenes.length > 0,
-      imagen: s.imagenes[0] || null,
-    })),
-  };
+  return servicio;
 });
 
-// Agregar metadata export para SEO
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { servicio } = await getServicio((await params).id);
+async function getRelated(categoryId: string, excludeId: string) {
+  const rows = await prisma.service.findMany({
+    where: { categoryId, NOT: { id: excludeId } },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    take: 4,
+    select: serviceCardSelect,
+  });
+  return rows.map(toServiceCard);
+}
 
+function describe(servicio: Awaited<ReturnType<typeof getServicio>>) {
+  return (
+    servicio.descripcion?.slice(0, 160) ||
+    `${servicio.titulo} en ${formatLocation(servicio.ciudad, servicio.departamento)}.`
+  );
+}
+
+export async function generateMetadata({ params }: Params) {
+  const servicio = await getServicio((await params).id);
+  const title = `${servicio.titulo} | Urulico`;
   return {
-    title: `${servicio.titulo} | Urulico`,
-    description:
-      servicio.descripcion?.slice(0, 160) ||
-      `Servicio de ${servicio.titulo} en ${servicio.ciudad}, ${servicio.departamento}`,
+    title,
+    description: describe(servicio),
     openGraph: {
-      title: `${servicio.titulo} | Urulico`,
-      description:
-        servicio.descripcion?.slice(0, 160) ||
-        `Servicio de ${servicio.titulo} en ${servicio.ciudad}, ${servicio.departamento}`,
-      images: servicio.imagenes[0] ? [servicio.imagenes[0]] : undefined,
+      title,
+      description: describe(servicio),
+      images: servicio.imagenes[0] ? [servicio.imagenes[0]] : ["/preview.png"],
     },
-    alternates: {
-      canonical: `${SITE_URL}/servicio/${servicio.id}`,
-    },
+    alternates: { canonical: `${SITE_URL}/servicio/${servicio.id}` },
   };
 }
 
-export default async function ServicePage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { servicio, serviciosRelacionados } = await getServicio(
-    (
-      await params
-    ).id
-  );
+export default async function ServicePage({ params }: Params) {
+  const servicio = await getServicio((await params).id);
+  const related = await getRelated(servicio.categoryId, servicio.id);
+  const contact = getContactOptions(servicio);
+  const location = formatLocation(servicio.ciudad, servicio.departamento);
+  const categoryHref = `/categoria/${servicio.category.slug}`;
 
   return (
-    <main className="min-h-screen bg-black text-white">
-      {/* Agregar schema.org markup */}
+    <main>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+        dangerouslySetInnerHTML={jsonLd({
             "@context": "https://schema.org",
             "@type": "Service",
             name: servicio.titulo,
             description: servicio.descripcion,
+            areaServed: location,
             provider: {
-              "@type": "Organization",
+              "@type": "LocalBusiness",
               name: servicio.proveedor,
-              email: servicio.email,
-              telephone: servicio.telefonoPrincipal,
-              areaServed: `${servicio.ciudad}, ${servicio.departamento}`,
+              ...(contact.phone && { telephone: contact.phone }),
+              address: {
+                "@type": "PostalAddress",
+                addressLocality: servicio.ciudad ?? undefined,
+                addressRegion: servicio.departamento ?? undefined,
+                addressCountry: "UY",
+              },
             },
-            ...(servicio.precio && {
+            ...(servicio.imagenes[0] && { image: servicio.imagenes }),
+            ...(servicio.precio != null && {
               offers: {
                 "@type": "Offer",
                 price: servicio.precio,
-                priceCurrency: servicio.moneda,
+                priceCurrency: servicio.moneda ?? "UYU",
               },
             }),
-          }),
-        }}
+          })}
       />
 
-      <ServiceHeader />
+      <div className="container-page py-6 sm:py-8">
+        <Breadcrumbs
+          items={[
+            { label: servicio.category.name, href: categoryHref },
+            { label: servicio.titulo },
+          ]}
+        />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="space-y-6 lg:order-1">
+        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12">
+          <div className="lg:col-start-1 lg:row-start-1">
             <ServiceGallery
               images={servicio.imagenes}
               title={servicio.titulo}
+              icon={servicio.category.icon}
             />
           </div>
 
-          {/* Service details */}
-          <div className="space-y-6 lg:order-2">
-            {/* Service title, location and price */}
-            <div className="pb-4 border-b border-gray-800">
-              <Link
-                href={`/categoria/${servicio.category.slug}`}
-                className="inline-block text-sm text-violet-400 hover:text-violet-300 mb-2"
-              >
-                {servicio.category.name}
-              </Link>
-              <h1 className="text-3xl font-bold mb-3">{servicio.titulo}</h1>
-              <div className="flex items-center gap-2 text-gray-400 mb-4">
-                <MapPin className="w-4 h-4" />
-                <span>
-                  {servicio.ciudad && servicio.departamento
-                    ? `${servicio.ciudad}, ${servicio.departamento}`
-                    : servicio.ciudad || servicio.departamento || ""}
-                </span>
-              </div>
-              {servicio.precio && (
-                <div className="flex items-center gap-2">
-                  <Tag className="w-5 h-5 text-green-400" />
-                  <span className="text-2xl font-bold text-green-400">
-                    {formatNumber(servicio.precio)} {servicio.moneda}
+          <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <div className="space-y-5 lg:sticky lg:top-24">
+              <div className="space-y-4 rounded-3xl border bg-card p-6">
+                <Link
+                  href={categoryHref}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition hover:bg-primary/20"
+                >
+                  <CategoryIcon icon={servicio.category.icon} className="h-3.5 w-3.5" />
+                  {servicio.category.name}
+                </Link>
+                <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">
+                  {servicio.titulo}
+                </h1>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4" aria-hidden="true" />
+                    {location}
                   </span>
+                  <time
+                    dateTime={servicio.createdAt.toISOString()}
+                    title={formatDate(servicio.createdAt)}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <Clock className="h-4 w-4" aria-hidden="true" />
+                    Publicado {formatRelative(servicio.createdAt)}
+                  </time>
                 </div>
-              )}
-            </div>
+                <p
+                  className={cn(
+                    "font-display text-3xl font-extrabold",
+                    servicio.precio == null && "text-xl text-muted-foreground"
+                  )}
+                >
+                  {servicio.precio == null
+                    ? "Precio a consultar"
+                    : formatPrice(servicio.precio, servicio.moneda)}
+                </p>
 
-            {/* Description section */}
-            <div className="p-4 bg-gray-900/40 rounded-lg border border-gray-800">
-              <div className="flex items-center gap-2 mb-3">
-                <Info className="w-5 h-5 text-gray-400" />
-                <h2 className="text-xl font-semibold">Descripción</h2>
-              </div>
-              <p className="text-gray-300 whitespace-pre-line pl-7">
-                {servicio.descripcion || "No hay descripción disponible."}
-              </p>
-            </div>
-
-            {/* Provider section */}
-            <div className="p-4 bg-gray-900/40 rounded-lg border border-gray-800">
-              <div className="flex items-center gap-2 mb-3">
-                <User className="w-5 h-5 text-gray-400" />
-                <h2 className="text-xl font-semibold">Nombre</h2>
-              </div>
-              <p className="text-lg pl-7">{servicio.proveedor}</p>
-            </div>
-          </div>
-
-          {/* Contact section - moved to the bottom on mobile */}
-          <div className="pt-6 order-3 lg:col-span-1">
-            <h2 className="text-xl font-semibold mb-6 border-b border-gray-800 pb-2">
-              Contacto
-            </h2>
-
-            {/* Display contact info for copying */}
-            <div className="space-y-4 mb-6 pl-2">
-              {(servicio.contactoPor === "llamada-whatsapp" ||
-                servicio.contactoPor === "todos" ||
-                !servicio.contactoPor) &&
-                servicio.telefonoPrincipal && (
-                  <div className="flex items-center gap-3">
-                    <Phone className="w-5 h-5 text-gray-400" />
-                    <span className="text-gray-300 select-all text-lg">
-                      {servicio.telefonoPrincipal}
-                    </span>
+                <div className="flex items-center gap-3 border-t pt-4">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary font-display text-lg font-bold">
+                    {servicio.proveedor.trim().charAt(0).toUpperCase()}
+                  </span>
+                  <div>
+                    <p className="font-semibold">{servicio.proveedor}</p>
+                    <p className="text-xs text-muted-foreground">Anunciante</p>
                   </div>
-                )}
-              {(servicio.contactoPor === "email" ||
-                servicio.contactoPor === "todos" ||
-                !servicio.contactoPor) &&
-                servicio.email && (
-                  <div className="flex items-center gap-3">
-                    <Mail className="w-5 h-5 text-gray-400" />
-                    <span className="text-gray-300 select-all text-lg">
-                      {servicio.email}
-                    </span>
-                  </div>
-                )}
-            </div>
+                </div>
 
-            {/* Action buttons */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
-              {(servicio.contactoPor === "llamada-whatsapp" ||
-                servicio.contactoPor === "todos" ||
-                !servicio.contactoPor) &&
-                servicio.whatsapp &&
-                servicio.telefonoPrincipal && (
-                  <Button
-                    className="w-full bg-green-600 hover:bg-green-700 shadow-md"
-                    asChild
-                  >
-                    <Link
-                      href={whatsappUrl(servicio.telefonoPrincipal)}
-                      target="_blank"
-                    >
-                      WhatsApp
-                    </Link>
-                  </Button>
+                <ContactButtons contact={contact} />
+
+                {contact.phone && (
+                  <p className="text-center text-sm text-muted-foreground">
+                    Tel: <span className="select-all text-foreground">{contact.phone}</span>
+                  </p>
                 )}
-              {(servicio.contactoPor === "llamada-whatsapp" ||
-                servicio.contactoPor === "todos" ||
-                !servicio.contactoPor) &&
-                servicio.telefonoPrincipal && (
-                  <Button
-                    variant="outline"
-                    className="w-full border-gray-700 hover:bg-gray-800 shadow-md"
-                    asChild
-                  >
-                    <Link
-                      href={`tel:${servicio.telefonoPrincipal.replace(
-                        /\s+/g,
-                        ""
-                      )}`}
-                    >
-                      <Phone className="w-4 h-4 mr-2" />
-                      Llamar
-                    </Link>
-                  </Button>
-                )}
-              {(servicio.contactoPor === "email" ||
-                servicio.contactoPor === "todos" ||
-                !servicio.contactoPor) &&
-                servicio.email && (
-                  <Button
-                    variant="outline"
-                    className={`w-full ${
-                      servicio.contactoPor === "email" ? "sm:col-span-2" : ""
-                    } border-gray-700 hover:bg-gray-800 shadow-md`}
-                    asChild
-                  >
-                    <Link href={`mailto:${servicio.email}`}>
-                      <Mail className="w-4 h-4 mr-2" />
-                      Enviar email
-                    </Link>
-                  </Button>
-                )}
+                <div className="flex justify-center">
+                  <ShareButton title={servicio.titulo} />
+                </div>
+              </div>
+
+              <div className="flex gap-3 rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">
+                <ShieldCheck className="h-5 w-5 shrink-0 text-whatsapp" aria-hidden="true" />
+                <p>
+                  Coordiná y pagá en persona. Desconfiá de quien pida señas o
+                  adelantos por transferencia antes de conocerse.
+                </p>
+              </div>
             </div>
-          </div>
+          </aside>
+
+          <section className="lg:col-start-1 lg:row-start-2">
+            <h2 className="text-xl font-bold">Sobre este servicio</h2>
+            <p className="mt-4 whitespace-pre-line leading-relaxed text-foreground/85">
+              {servicio.descripcion || "El anunciante no agregó una descripción."}
+            </p>
+          </section>
         </div>
 
-        {/* Servicios relacionados - only show if there are related services */}
-        {serviciosRelacionados.length > 0 && (
-          <div className="mt-16">
-            <h2 className="text-2xl font-bold mb-8 flex items-center gap-2">
-              <span className="h-1 w-6 bg-violet-500 rounded-full"></span>
-              Servicios relacionados
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {serviciosRelacionados.map((servicio) => (
-                <Link
-                  key={servicio.id}
-                  href={`/servicio/${servicio.id}`}
-                  className="bg-gray-900/50 rounded-xl border border-gray-800 overflow-hidden hover:border-violet-500 transition-all hover:shadow-md hover:shadow-violet-900/20 hover:-translate-y-1"
-                >
-                  <div className="aspect-square relative">
-                    <Image
-                      src={servicio.imagen || NO_IMAGE}
-                      alt={servicio.titulo}
-                      width={400}
-                      height={300}
-                      className="object-cover w-full h-full"
-                    />
-                  </div>
-                  <div className="p-4">
-                    <h3 className="font-semibold mb-2 line-clamp-2">
-                      {servicio.titulo}
-                    </h3>
-                    <p className="text-gray-400 text-sm mb-3 line-clamp-2">
-                      {servicio.descripcion}
-                    </p>
-                    {servicio.precio && (
-                      <div className="text-lg font-semibold text-green-400">
-                        {formatNumber(servicio.precio)} {servicio.moneda}
-                      </div>
-                    )}
-                  </div>
-                </Link>
-              ))}
+        {related.length > 0 && (
+          <section className="mt-20">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 className="text-2xl font-extrabold sm:text-3xl">
+                Más en {servicio.category.name}
+              </h2>
+              <Link
+                href={categoryHref}
+                className="shrink-0 text-sm font-semibold text-primary hover:underline"
+              >
+                Ver todos →
+              </Link>
             </div>
-          </div>
+            <ServiceGrid services={related} />
+          </section>
         )}
       </div>
+
+      <MobileContactBar contact={contact} />
     </main>
+  );
+}
+
+type Contact = ReturnType<typeof getContactOptions>;
+
+function ContactButtons({ contact }: { contact: Contact }) {
+  return (
+    <div className="grid gap-2">
+      {contact.whatsapp && (
+        <a
+          href={contact.whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-whatsapp font-semibold text-black transition hover:brightness-110"
+        >
+          <WhatsAppIcon className="h-5 w-5" />
+          Escribir por WhatsApp
+        </a>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        {contact.call && (
+          <a
+            href={contact.call}
+            className={cn(
+              "inline-flex h-11 items-center justify-center gap-2 rounded-full border text-sm font-medium transition hover:border-primary/60",
+              !contact.email && "col-span-2"
+            )}
+          >
+            <Phone className="h-4 w-4" aria-hidden="true" />
+            Llamar
+          </a>
+        )}
+        {contact.email && (
+          <a
+            href={`mailto:${contact.email}`}
+            className={cn(
+              "inline-flex h-11 items-center justify-center gap-2 rounded-full border text-sm font-medium transition hover:border-primary/60",
+              !contact.call && "col-span-2"
+            )}
+          >
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            Email
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Keeps the main action one tap away while reading the ad on a phone. */
+function MobileContactBar({ contact }: { contact: Contact }) {
+  if (!contact.whatsapp && !contact.call && !contact.email) return null;
+
+  return (
+    <div
+      data-mobile-contact-bar
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 p-3 backdrop-blur-xl lg:hidden"
+    >
+      <div className="mx-auto flex max-w-lg gap-2">
+        {contact.call && (contact.whatsapp || contact.email) && (
+          <a
+            href={contact.call}
+            aria-label="Llamar"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border"
+          >
+            <Phone className="h-5 w-5" />
+          </a>
+        )}
+        {contact.whatsapp ? (
+          <a
+            href={contact.whatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-whatsapp font-semibold text-black"
+          >
+            <WhatsAppIcon className="h-5 w-5" />
+            WhatsApp
+          </a>
+        ) : contact.email ? (
+          <a
+            href={`mailto:${contact.email}`}
+            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground"
+          >
+            <Mail className="h-5 w-5" aria-hidden="true" />
+            Enviar email
+          </a>
+        ) : (
+          <a
+            href={contact.call!}
+            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground"
+          >
+            Llamar ahora
+          </a>
+        )}
+      </div>
+    </div>
   );
 }

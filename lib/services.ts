@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import prisma from "@/lib/prisma";
 import { SERVICES_PER_PAGE } from "@/lib/site";
@@ -14,7 +15,10 @@ export const serviceCardSelect = {
   telefonoPrincipal: true,
   whatsapp: true,
   email: true,
+  contactoPor: true,
   imagenes: true,
+  createdAt: true,
+  category: { select: { name: true, slug: true, icon: true } },
 } satisfies Prisma.ServiceSelect;
 
 type ServiceCardRow = Prisma.ServiceGetPayload<{
@@ -94,6 +98,7 @@ export async function getCategoryServices(
   return {
     services: rows.map(toServiceCard),
     page,
+    total,
     totalPages: Math.ceil(total / SERVICES_PER_PAGE),
   };
 }
@@ -133,7 +138,7 @@ export async function searchServices(query: string, pageParam?: string) {
     .slice(0, 6)
     .map((word) => word.slice(0, 40));
   if (words.length === 0) {
-    return { services: [], page: 1, totalPages: 0 };
+    return { services: [], page: 1, total: 0, totalPages: 0 };
   }
 
   // Every word must appear in some searchable field of the ad or its category.
@@ -170,10 +175,12 @@ export async function searchServices(query: string, pageParam?: string) {
     .filter((row): row is ServiceCardRow => row !== undefined)
     .map(toServiceCard);
 
+  const total = Number(countRows[0]?.total ?? 0);
   return {
     services,
     page,
-    totalPages: Math.ceil(Number(countRows[0]?.total ?? 0) / SERVICES_PER_PAGE),
+    total,
+    totalPages: Math.ceil(total / SERVICES_PER_PAGE),
   };
 }
 
@@ -190,3 +197,39 @@ export async function searchCategories(query: string) {
     orderBy: { name: "asc" },
   });
 }
+
+export async function getRecentServices(
+  limit: number,
+  { withImages = false } = {}
+) {
+  const rows = await prisma.service.findMany({
+    where: withImages ? { imagenes: { isEmpty: false } } : undefined,
+    orderBy: newestFirst,
+    take: limit,
+    select: serviceCardSelect,
+  });
+  return rows.map(toServiceCard);
+}
+
+// Used by the home, the footer and the category pages: cached for 5 minutes
+// so every page view doesn't re-run the count.
+export const getCategoriesWithCounts = unstable_cache(
+  async () => {
+    const [categories, counts] = await Promise.all([
+      prisma.category.findMany({
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, slug: true, icon: true },
+      }),
+      prisma.service.groupBy({ by: ["categoryId"], _count: { _all: true } }),
+    ]);
+    const countById = new Map(
+      counts.map((row) => [row.categoryId, row._count._all])
+    );
+    return categories.map((category) => ({
+      ...category,
+      total: countById.get(category.id) ?? 0,
+    }));
+  },
+  ["categories-with-counts"],
+  { revalidate: 300 }
+);

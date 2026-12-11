@@ -1,6 +1,7 @@
 import { DollarSign, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { whatsappUrl } from "@/lib/utils";
 
 // Constants
 const NO_IMAGE =
@@ -70,13 +71,15 @@ export default function ServiceCard({
             <div className="flex items-center gap-2 text-xs text-gray-400 mb-2">
               <MapPin className="w-3 h-3" />
               <span className="truncate">
-                {ciudad}, {departamento}
+                {[ciudad, departamento].filter(Boolean).join(", ") || "Uruguay"}
               </span>
             </div>
             <div className="flex items-center gap-2 text-sm">
               <DollarSign className="w-4 h-4 text-green-400" />
               <span className="font-semibold text-green-400">
-                {precio?.toLocaleString()} {moneda}
+                {precio != null
+                  ? `${precio.toLocaleString("es-UY")} ${moneda ?? ""}`
+                  : "Consultar"}
               </span>
             </div>
           </div>
@@ -86,7 +89,7 @@ export default function ServiceCard({
         <div className="p-3 pt-0">
           <div className="pt-3 border-t border-gray-800">
             <Link
-              href={`https://wa.me/${telefonoPrincipal.replace(/\s+/g, "")}`}
+              href={whatsappUrl(telefonoPrincipal)}
               target="_blank"
               className="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 bg-green-600 hover:bg-green-700 rounded-lg transition-colors text-white text-sm"
             >

@@ -1,5 +1,6 @@
 import { Inter, Syne } from "next/font/google";
 import Script from "next/script";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -11,7 +12,7 @@ const syne = Syne({
 
 // Metadatos para SEO
 export const metadata = {
-  metadataBase: new URL("https://urulico.com"),
+  metadataBase: new URL(SITE_URL),
   title: "Urulico - Plataforma de anuncios y servicios en Uruguay",
   description:
     "La plataforma líder en Uruguay para anuncios y servicios. Publica y encuentra lo que necesitas de manera rápida y sencilla.",
@@ -25,13 +26,6 @@ export const metadata = {
     "servicios profesionales",
     "anuncios gratis",
   ],
-
-  alternates: {
-    canonical: "https://urulico.com",
-    languages: {
-      "es-UY": "https://urulico.com",
-    },
-  },
 
   robots: {
     index: true,
@@ -66,7 +60,7 @@ export const metadata = {
     title: "Urulico - Plataforma de anuncios y servicios en Uruguay",
     description:
       "La plataforma líder en Uruguay para anuncios y servicios. Publica y encuentra lo que necesitas de manera rápida y sencilla.",
-    url: "https://urulico.com/",
+    url: `${SITE_URL}/`,
     siteName: "Urulico",
     locale: "es_UY",
     type: "website",
@@ -121,8 +115,8 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@type": "Organization",
               name: "Urulico",
-              url: "https://urulico.com",
-              logo: "https://urulico.com/logo-512.png",
+              url: SITE_URL,
+              logo: `${SITE_URL}/logo-512.png`,
               sameAs: ["https://twitter.com/urulico"],
             }),
           }}

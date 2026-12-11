@@ -1,7 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    domains: ["utfs.io", "images.unsplash.com", "wp.profesionales.uy"],
+    remotePatterns: [
+      { protocol: "https", hostname: "utfs.io" },
+      { protocol: "https", hostname: "*.ufs.sh" },
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "wp.profesionales.uy" },
+    ],
     // Serve images as-is so they don't use Vercel's Image Optimization quota.
     unoptimized: true,
   },

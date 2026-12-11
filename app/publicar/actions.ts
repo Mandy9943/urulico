@@ -1,7 +1,7 @@
 "use server";
 
-import { searchClient } from "@/lib/algolia";
 import prisma from "@/lib/prisma";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 const formSchema = z.object({
@@ -28,15 +28,25 @@ const formSchema = z.object({
   contactoPor: z.enum(["email", "llamada-whatsapp", "todos"]).optional(),
 });
 
+// Only accept images uploaded through our UploadThing route.
+function isUploadthingUrl(value: string) {
+  const { protocol, hostname } = new URL(value);
+  return (
+    protocol === "https:" &&
+    (hostname === "utfs.io" || hostname.endsWith(".ufs.sh"))
+  );
+}
+
 export async function createService(
   formData: z.infer<typeof formSchema>,
   imageUrls: string[]
 ) {
-  console.log(formData);
-  console.log(imageUrls);
-
   try {
     const validatedFields = formSchema.parse(formData);
+    const validatedImageUrls = z
+      .array(z.string().url().refine(isUploadthingUrl))
+      .max(10)
+      .parse(imageUrls);
 
     // Set contactoPor to "email" if no phone numbers are provided
     const contactoPor = !validatedFields.telefonoPrincipal
@@ -46,18 +56,11 @@ export async function createService(
     // Destructure categoria and create a data object without it
     const { categoria, ...serviceData } = validatedFields;
 
-    // For now, we'll use a hardcoded userId since we don't have auth yet
-
-    console.log(serviceData);
-    console.log(categoria);
-    console.log(contactoPor);
-    console.log(imageUrls);
-
     const service = await prisma.service.create({
       data: {
         ...serviceData,
         contactoPor,
-        imagenes: imageUrls,
+        imagenes: validatedImageUrls,
         user: {
           connectOrCreate: {
             where: {
@@ -80,15 +83,8 @@ export async function createService(
       },
     });
 
-    // Index the new service in Algolia
-    searchClient
-      .saveObject({
-        indexName: "services_index",
-        body: service,
-      })
-      .catch((error) => {
-        console.error("Error indexing service in Algolia:", error);
-      });
+    revalidatePath("/");
+    revalidatePath(`/categoria/${service.category.slug}`);
 
     return { success: true, data: service };
   } catch (error) {

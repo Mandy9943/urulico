@@ -46,9 +46,8 @@ const RecentServicesGrid: React.FC<RecentServicesGridProps> = ({
                     <Image
                       src={service.imagenes[0]} // Display the first image
                       alt={service.titulo}
-                      layout="fill"
-                      objectFit="cover"
-                      className="rounded-t-lg"
+                      fill
+                      className="rounded-t-lg object-cover"
                     />
                   ) : (
                     <div className="bg-gray-700 h-full flex items-center justify-center rounded-t-lg">

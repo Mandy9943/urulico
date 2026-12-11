@@ -2,31 +2,25 @@ import ServiceGallery from "@/components/service-gallery";
 import ServiceHeader from "@/components/service-header";
 import { Button } from "@/components/ui/button";
 import prisma from "@/lib/prisma";
+import { SITE_URL } from "@/lib/site";
+import { whatsappUrl } from "@/lib/utils";
 import { NO_IMAGE } from "@/utils/const";
 import { Info, Mail, MapPin, Phone, Tag, User } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
 
-// Función para obtener todos los IDs de servicios desde la base de datos
-async function getServiciosIds() {
-  const servicios = await prisma.service.findMany({
-    select: {
-      id: true,
-    },
-  });
-  return servicios;
-}
+// Ads are rendered on first visit and cached for an hour instead of being
+// generated at build time, so new ads show up without a redeploy.
+export const revalidate = 3600;
 
-// Función requerida para generar las rutas estáticas
-export async function generateStaticParams() {
-  const servicios = await getServiciosIds();
-  return servicios.map((servicio) => ({
-    id: servicio.id,
-  }));
+export function generateStaticParams() {
+  return [];
 }
 
 // Función para obtener un servicio específico y servicios relacionados
-async function getServicio(id: string) {
+const getServicio = cache(async (id: string) => {
   const servicio = await prisma.service.findUnique({
     where: { id },
     include: {
@@ -34,9 +28,7 @@ async function getServicio(id: string) {
     },
   });
 
-  if (!servicio) {
-    throw new Error("Servicio no encontrado");
-  }
+  if (!servicio) notFound();
 
   // Obtener servicios relacionados de la misma categoría
   const serviciosRelacionados = await prisma.service.findMany({
@@ -47,6 +39,7 @@ async function getServicio(id: string) {
       },
     },
     take: 4,
+    orderBy: { createdAt: "desc" },
     select: {
       id: true,
       titulo: true,
@@ -65,7 +58,7 @@ async function getServicio(id: string) {
       imagen: s.imagenes[0] || null,
     })),
   };
-}
+});
 
 // Agregar metadata export para SEO
 export async function generateMetadata({
@@ -88,7 +81,7 @@ export async function generateMetadata({
       images: servicio.imagenes[0] ? [servicio.imagenes[0]] : undefined,
     },
     alternates: {
-      canonical: `https://urulico.com/servicio/${servicio.id}`,
+      canonical: `${SITE_URL}/servicio/${servicio.id}`,
     },
   };
 }
@@ -103,7 +96,6 @@ export default async function ServicePage({
       await params
     ).id
   );
-  console.log(servicio);
 
   return (
     <main className="min-h-screen bg-black text-white">
@@ -149,6 +141,12 @@ export default async function ServicePage({
           <div className="space-y-6 lg:order-2">
             {/* Service title, location and price */}
             <div className="pb-4 border-b border-gray-800">
+              <Link
+                href={`/categoria/${servicio.category.slug}`}
+                className="inline-block text-sm text-violet-400 hover:text-violet-300 mb-2"
+              >
+                {servicio.category.name}
+              </Link>
               <h1 className="text-3xl font-bold mb-3">{servicio.titulo}</h1>
               <div className="flex items-center gap-2 text-gray-400 mb-4">
                 <MapPin className="w-4 h-4" />
@@ -233,10 +231,7 @@ export default async function ServicePage({
                     asChild
                   >
                     <Link
-                      href={`https://wa.me/${servicio.telefonoPrincipal.replace(
-                        /\s+/g,
-                        ""
-                      )}`}
+                      href={whatsappUrl(servicio.telefonoPrincipal)}
                       target="_blank"
                     >
                       WhatsApp

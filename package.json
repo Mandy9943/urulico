@@ -5,10 +5,8 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
-    "postbuild": "npx tsx generate-seo-files.ts",
-    "seed-algolia": "npx tsx seed-algolia.ts",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "db:reset": "npx prisma migrate reset --skip-seed && npx prisma db push",
     "db:seed": "npx tsx prisma/seed.ts",
     "postinstall": "prisma generate"
@@ -17,10 +15,6 @@
     "seed": "npx tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@algolia/autocomplete-js": "^1.18.0",
-    "@algolia/autocomplete-theme-classic": "^1.18.0",
-    "@algolia/client-search": "^5.20.1",
-    "@anthropic-ai/sdk": "^0.36.3",
     "@hookform/resolvers": "^3.3.4",
     "@libsql/client": "^0.8.1",
     "@prisma/adapter-libsql": "^6.3.1",
@@ -53,27 +47,24 @@
     "@radix-ui/react-toggle-group": "^1.0.4",
     "@radix-ui/react-tooltip": "^1.0.7",
     "@types/node": "^20.11.30",
-    "@types/react": "19.1.2",
-    "@types/react-dom": "19.1.2",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
     "@uploadthing/react": "^7.1.5",
-    "algoliasearch": "^5.20.1",
     "autoprefixer": "^10.4.19",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "cmdk": "^1.0.0",
     "date-fns": "^3.6.0",
-    "embla-carousel-react": "^8.0.0",
-    "eslint": "^8.57.0",
-    "eslint-config-next": "15.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.1",
     "input-otp": "^1.2.2",
-    "instantsearch.js": "^4.77.3",
     "lucide-react": "^0.358.0",
-    "next": "15.3.0",
+    "next": "16.5.1",
     "next-themes": "^0.3.0",
     "postcss": "^8.4.35",
-    "react": "19.1.0",
+    "react": "19.3.1",
     "react-day-picker": "^8.10.1",
-    "react-dom": "19.1.0",
+    "react-dom": "19.3.1",
     "react-hook-form": "^7.51.1",
     "react-resizable-panels": "^2.0.12",
     "recharts": "^2.12.3",
@@ -95,8 +86,8 @@
   "packageManager": "pnpm@9.12.3+sha512.cce0f9de9c5a7c95bef944169cc5dfe8741abfb145078c0d508b868056848a87c81e626246cb60967cbd7fd29a6c062ef73ff840d96b3c86c40ac92cf4a813ee",
   "pnpm": {
     "overrides": {
-      "@types/react": "19.1.2",
-      "@types/react-dom": "19.1.2"
+      "@types/react": "^19.2.0",
+      "@types/react-dom": "^19.2.0"
     }
   }
 }

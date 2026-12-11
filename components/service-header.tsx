@@ -16,6 +16,14 @@ export default function ServiceHeader({
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
 
+  // Visitors often land here straight from Google (history length 1 in a new
+  // tab, 2 in the same tab): send them home instead of back to Google.
+  const goBack = () => {
+    const cameFromSite = document.referrer.startsWith(window.location.origin);
+    if (cameFromSite || window.history.length > 2) router.back();
+    else router.push("/");
+  };
+
   const handleSearchSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (query.trim()) {
@@ -27,13 +35,17 @@ export default function ServiceHeader({
     <div className="bg-gray-900/50 backdrop-blur-sm border-b border-gray-800 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <div className="flex gap-2">
-          <Button variant="outline" size="icon" asChild className="shrink-0">
-            <Link href="/">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
+          <Button
+            variant="outline"
+            size="icon"
+            className="shrink-0"
+            aria-label="Volver"
+            onClick={goBack}
+          >
+            <ArrowLeft className="h-4 w-4" />
           </Button>
           <Button variant="outline" size="icon" asChild className="shrink-0">
-            <Link href="/">
+            <Link href="/" aria-label="Inicio">
               <Home className="h-4 w-4" />
             </Link>
           </Button>

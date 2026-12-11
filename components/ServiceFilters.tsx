@@ -129,8 +129,7 @@ export default function ServiceFilters() {
       const formData = new FormData(e.currentTarget);
       const newSearchParams = new URLSearchParams(searchParams.toString());
 
-      // Remover categoria de los searchParams ya que está en la URL
-      newSearchParams.delete("categoria");
+      newSearchParams.delete("page");
 
       formData.forEach((value, key) => {
         if (value && value !== "todos" && value !== "todas") {
@@ -139,8 +138,6 @@ export default function ServiceFilters() {
           newSearchParams.delete(key);
         }
       });
-      console.log(newSearchParams.toString());
-
       router.push(`/categoria/${categoria}?${newSearchParams.toString()}`);
     },
     [router, searchParams, categoria]
@@ -150,8 +147,7 @@ export default function ServiceFilters() {
   const handleDepartamentoChange = (value: string) => {
     const newSearchParams = new URLSearchParams(searchParams.toString());
 
-    // Remover categoria de los searchParams ya que está en la URL
-    newSearchParams.delete("categoria");
+    newSearchParams.delete("page");
 
     if (value && value !== "todos") {
       newSearchParams.set("departamento", value);
@@ -161,8 +157,6 @@ export default function ServiceFilters() {
 
     // Limpiar ciudad cuando cambia el departamento
     newSearchParams.delete("ciudad");
-
-    console.log(newSearchParams.toString());
 
     router.push(`/categoria/${categoria}?${newSearchParams.toString()}`);
   };
@@ -238,12 +232,13 @@ export default function ServiceFilters() {
         <Label>Moneda</Label>
         <Select
           name="moneda"
-          defaultValue={searchParams.get("moneda") || "UYU"}
+          defaultValue={searchParams.get("moneda") || "todas"}
         >
           <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="todas">Todas</SelectItem>
             <SelectItem value="UYU">UYU</SelectItem>
             <SelectItem value="USD">USD</SelectItem>
           </SelectContent>

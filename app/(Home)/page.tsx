@@ -1,18 +1,7 @@
 import prisma from "@/lib/prisma";
-import {
-  BookOpen,
-  ChefHat,
-  Computer,
-  Hammer,
-  Heart,
-  Home,
-  LucideIcon,
-  LucideProps,
-  Palette,
-  Shield,
-  Truck,
-  Wrench,
-} from "lucide-react";
+import { SITE_URL } from "@/lib/site";
+import { iconMap } from "@/utils/const";
+import { LucideProps } from "lucide-react";
 import Image from "next/image";
 import React, { Suspense } from "react";
 import CategoriesGrid from "./components/CategoriesGrid";
@@ -23,26 +12,14 @@ import RecentServicesGridSkeleton from "./components/RecentServicesGridSkeleton"
 import SearchBar from "./components/SearchBar";
 import SearchBarSkeleton from "./components/SearchBarSkeleton";
 
-// Metadatos para SEO
 export const metadata = {
   alternates: {
-    canonical: "https://urulico.com/",
+    canonical: `${SITE_URL}/`,
   },
 };
 
-// Icon mapping object
-const iconMap: { [key: string]: LucideIcon } = {
-  Wrench,
-  Hammer,
-  Home,
-  Heart,
-  Palette,
-  Computer,
-  Shield,
-  BookOpen,
-  Truck,
-  ChefHat,
-};
+// Rebuild the home every 5 minutes so new ads appear without a redeploy.
+export const revalidate = 300;
 
 // Add these interfaces
 interface DatabaseCategory {
@@ -84,7 +61,7 @@ async function getCategories(): Promise<TransformedCategory[]> {
 // Add function to fetch recent services
 async function getRecentServices() {
   const services = await prisma.service.findMany({
-    take: 6, // Fetch the latest 6 services
+    take: 6,
     orderBy: {
       createdAt: "desc", // Order by creation date, newest first
     },

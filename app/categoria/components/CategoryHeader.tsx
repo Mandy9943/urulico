@@ -3,14 +3,18 @@
 import ServiceFilters from "@/components/ServiceFilters";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronUp, Filter } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 interface Props {
-  categoria: string;
+  name: string;
 }
 
-export default function CategoryHeader({ categoria }: Props) {
-  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+export default function CategoryHeader({ name }: Props) {
+  const hasActiveFilters = [...useSearchParams().keys()].some(
+    (key) => key !== "page"
+  );
+  const [isFiltersOpen, setIsFiltersOpen] = useState(hasActiveFilters);
 
   return (
     <div className="bg-gray-900/50 backdrop-blur-sm border-b border-gray-800">
@@ -18,11 +22,7 @@ export default function CategoryHeader({ categoria }: Props) {
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-4">
             <h1 className="text-2xl font-bold">
-              Servicios en{" "}
-              {categoria
-                .split("-")
-                .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-                .join(" ")}
+              {name}
             </h1>
             <Button
               variant="outline"

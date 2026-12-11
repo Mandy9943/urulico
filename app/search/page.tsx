@@ -199,7 +199,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   No se encontraron resultados
                 </h2>
                 <p className="text-gray-400 mb-8">
-                  No se encontraron servicios ni categorías para "{query}".
+                  No se encontraron servicios ni categorías para &quot;{query}&quot;.
                   Intenta con otros términos de búsqueda.
                 </p>
                 <div className="flex gap-4 justify-center">

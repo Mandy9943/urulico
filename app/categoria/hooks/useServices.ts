@@ -11,6 +11,7 @@ export interface Service {
   ciudad: string | null;
   telefonoPrincipal: string | null;
   whatsapp: boolean;
+  email: string | null;
   imagen: string | null;
   tieneImagenes: boolean;
 }

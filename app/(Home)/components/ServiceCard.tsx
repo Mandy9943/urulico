@@ -1,7 +1,7 @@
 import { DollarSign, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { whatsappUrl } from "@/lib/utils";
+import { formatNumber, whatsappUrl } from "@/lib/utils";
 
 // Constants
 const NO_IMAGE =
@@ -78,7 +78,7 @@ export default function ServiceCard({
               <DollarSign className="w-4 h-4 text-green-400" />
               <span className="font-semibold text-green-400">
                 {precio != null
-                  ? `${precio.toLocaleString("es-UY")} ${moneda ?? ""}`
+                  ? `${formatNumber(precio)} ${moneda ?? ""}`
                   : "Consultar"}
               </span>
             </div>

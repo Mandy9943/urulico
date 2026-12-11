@@ -22,3 +22,15 @@ export function whatsappUrl(phone: string) {
   }
   return `https://wa.me/${digits}`;
 }
+
+// Pages render on Vercel's servers (en-US, UTC): pin the Uruguayan format.
+const LOCALE = "es-UY";
+const TIME_ZONE = "America/Montevideo";
+
+export function formatDate(date: Date | string) {
+  return new Date(date).toLocaleDateString(LOCALE, { timeZone: TIME_ZONE });
+}
+
+export function formatNumber(value: number) {
+  return value.toLocaleString(LOCALE);
+}

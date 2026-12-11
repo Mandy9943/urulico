@@ -3,7 +3,7 @@ import ServiceHeader from "@/components/service-header";
 import { Button } from "@/components/ui/button";
 import prisma from "@/lib/prisma";
 import { SITE_URL } from "@/lib/site";
-import { whatsappUrl } from "@/lib/utils";
+import { formatNumber, whatsappUrl } from "@/lib/utils";
 import { NO_IMAGE } from "@/utils/const";
 import { Info, Mail, MapPin, Phone, Tag, User } from "lucide-react";
 import Image from "next/image";
@@ -160,7 +160,7 @@ export default async function ServicePage({
                 <div className="flex items-center gap-2">
                   <Tag className="w-5 h-5 text-green-400" />
                   <span className="text-2xl font-bold text-green-400">
-                    {servicio.precio.toLocaleString()} {servicio.moneda}
+                    {formatNumber(servicio.precio)} {servicio.moneda}
                   </span>
                 </div>
               )}
@@ -311,7 +311,7 @@ export default async function ServicePage({
                     </p>
                     {servicio.precio && (
                       <div className="text-lg font-semibold text-green-400">
-                        {servicio.precio.toLocaleString()} {servicio.moneda}
+                        {formatNumber(servicio.precio)} {servicio.moneda}
                       </div>
                     )}
                   </div>

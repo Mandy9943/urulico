@@ -9,6 +9,7 @@ import {
 import { Category, Service } from "@prisma/client"; // Import Prisma types
 import Image from "next/image";
 import Link from "next/link";
+import { formatDate, formatNumber } from "@/lib/utils";
 import React from "react";
 
 // Extend Service type to include the Category relation
@@ -74,11 +75,11 @@ const RecentServicesGrid: React.FC<RecentServicesGridProps> = ({
                     {service.precio
                       ? `${
                           service.moneda || "$"
-                        } ${service.precio.toLocaleString()}`
+                        } ${formatNumber(service.precio)}`
                       : "Consultar"}
                   </span>
                   <span className="text-xs text-gray-500">
-                    {new Date(service.createdAt).toLocaleDateString()}
+                    {formatDate(service.createdAt)}
                   </span>
                 </CardFooter>
               </Card>
